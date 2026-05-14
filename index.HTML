@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jingliao Village Interactive Board</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #27ae60;
+            --accent: #e67e22;
+            --light: #f9f9f9;
+            --correct: #27ae60;
+            --wrong: #e74c3c;
+            --nav-bg: #34495e;
+            --hover-scale: 1.05;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            margin: 0;
+            background-color: var(--light);
+            color: var(--primary);
+            font-size: 1.4rem;
+            overflow-x: hidden;
+        }
+
+        /* --- COVER PAGE --- */
+        #cover-page {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: url('background.png') no-repeat center center;
+            background-size: cover;
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; color: white; z-index: 9999;
+            text-align: center;
+        }
+
+        .welcome-title {
+            font-size: 5rem;
+            color: white;
+            text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 5px 5px 15px rgba(0,0,0,0.5);
+            margin-bottom: 40px;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        #main-wrapper { display: none; }
+        header { background-color: var(--primary); color: white; padding: 20px; text-align: center; }
+        
+        /* --- NAVIGATION --- */
+        nav {
+            display: flex; justify-content: center; background: var(--nav-bg);
+            padding: 15px; gap: 15px; flex-wrap: wrap;
+            box-shadow: inset 0 -5px 10px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn {
+            padding: 12px 25px; cursor: pointer; border: none; border-radius: 50px;
+            background: var(--secondary); color: white; font-weight: bold;
+            font-family: 'Comic Sans MS', cursive; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            font-size: 1.2rem; box-shadow: 0 4px #1e8449;
+            position: relative; top: 0;
+        }
+
+        .nav-btn:hover { transform: translateY(-3px) scale(1.05); background: #2ecc71; }
+        .nav-btn:active { transform: translateY(2px); box-shadow: 0 2px #1e8449; }
+
+        .nav-btn.active-tab {
+            background: white !important;
+            color: var(--secondary) !important;
+            box-shadow: 0 0 20px rgba(255,255,255,0.6), 0 4px #ccc;
+            transform: scale(1.1);
+        }
+
+        .container { padding: 20px; max-width: 1100px; margin: auto; }
+        .section { display: none; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .active { display: block; animation: slideIn 0.4s ease-out; }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- INTERACTIVE CARDS --- */
+        .card { 
+            min-width: 220px; padding: 15px; border: 3px solid #eee; border-radius: 15px; 
+            text-align: center; transition: all 0.3s ease; background: white; cursor: pointer;
+        }
+        .card:hover { transform: translateY(-10px); border-color: var(--secondary); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+
+        .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+        .quiz-item img { max-width: 250px; height: auto; border-radius: 12px; margin-bottom: 10px; border: 1px solid #ddd; }
+        .quiz-item { margin-bottom: 30px; padding: 20px; border-radius: 15px; border: 2px solid #eee; transition: all 0.3s; }
+        .quiz-item:hover { border-color: var(--accent); }
+
+        /* --- UI ELEMENTS --- */
+        .word-bank { background: #fff3e0; border: 2px solid var(--accent); padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center; font-weight: bold; }
+        .correct-bg { background-color: #d4edda !important; border-color: var(--correct) !important; transform: scale(1.02); }
+        .wrong-bg { background-color: #f8d7da !important; border-color: var(--wrong) !important; }
+        .feedback { font-weight: bold; margin-top: 10px; display: none; font-size: 1.1rem; color: #555; }
+        
+        /* --- FINISH BUTTON STYLING --- */
+        .finish-container { display: none; flex-direction: column; gap: 15px; margin-top: 40px; }
+        .finish-btn { 
+            padding: 20px; background: #3498db; color: white; font-size: 1.8rem; border: none; 
+            border-radius: 15px; cursor: pointer; font-weight: bold; box-shadow: 0 6px #2980b9; 
+            transition: all 0.2s;
+        }
+        .finish-btn:hover { background: #2980b9; transform: translateY(-3px); }
+        .finish-btn:active { transform: translateY(3px); box-shadow: 0 2px #2980b9; }
+
+        input[type="text"], select { 
+            font-size: 1.2rem; padding: 8px; border-radius: 8px; border: 2px solid #ccc; 
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus { border-color: var(--accent); outline: none; }
+    </style>
+</head>
+<body>
+
+<div id="cover-page">
+    <h1 class="welcome-title">Welcome to<br>Jingliao Village</h1>
+    <button onclick="startApp()" class="nav-btn" style="font-size: 2.2rem; padding: 25px 70px; border-radius: 50px;">START</button>
+</div>
+
+<div id="main-wrapper">
+    <header><h1>Jingliao Village Interactive Board</h1></header>
+
+    <nav id="mainNav">
+        <button class="nav-btn" onclick="showSection('map', this)">📍 MAP</button>
+        <button class="nav-btn" onclick="showSection('places', this)">🏠 PLACES</button>
+        <button class="nav-btn" onclick="showSection('products', this)">🛍️ PRODUCTS</button>
+        <button class="nav-btn" onclick="showSection('students', this)">🎓 QUIZ</button>
+    </nav>
+
+    <div class="container">
+        <div id="map" class="section">
+            <h2>Village Map</h2>
+            <img src="map.png" alt="Map" style="width: 100%; border-radius: 15px; border: 4px solid var(--primary);">
+        </div>
+
+        <div id="places" class="section">
+            <h2>Places at Jingliao</h2>
+            <div class="carousel-container" style="display:flex; overflow-x:auto; gap:20px; padding:20px 0;" id="placesCarousel"></div>
+        </div>
+
+        <div id="products" class="section">
+            <h2>Local Products</h2>
+            <div class="carousel-container" style="display:flex; overflow-x:auto; gap:20px; padding:20px 0;" id="productsCarousel"></div>
+        </div>
+
+        <div id="students" class="section">
+            <h2 style="font-size: 2.5rem; color: var(--accent);">Evaluation</h2>
+            <div id="login-area">
+                <p>Select Your Class Number:</p>
+                <select id="studentSelector" style="width: 100%; font-size: 1.5rem; padding: 10px;" onchange="loadStudentSession()">
+                    <option value="">-- Choose Number --</option>
+                    <script>for(let i=1; i<=7; i++) document.write(`<option value="${i}">Student #${i}</option>`);</script>
+                </select>
+            </div>
+
+            <div id="activityArea" style="display:none; margin-top: 20px;">
+                <div style="background: #e8f6f3; padding: 20px; border-radius: 15px; margin-bottom: 30px;">
+                    <h3 id="welcomeMsg" style="margin:0;">Student #--</h3>
+                    <p id="studentScoreDisplay" style="font-size: 1.8rem; color: var(--secondary); margin: 5px 0; font-weight: bold;">Total Score: 0</p>
+                </div>
+
+                <div class="activity-box">
+                    <h3>Activity 1: What do you see?</h3>
+                    <div id="places-a1"></div>
+                    <button onclick="checkPlacesA1()" id="btn-a1" class="nav-btn" style="width:100%; border-radius:10px;">Submit Activity 1</button>
+                </div>
+
+                <div class="activity-box">
+                    <h3>Activity 2: Spell It!</h3>
+                    <div id="places-a2"></div>
+                    <button onclick="checkPlacesA2()" id="btn-a2" class="nav-btn" style="width:100%; border-radius:10px;">Submit Activity 2</button>
+                </div>
+
+                <div class="activity-box">
+                    <h3>Activity 3: Matching Products</h3>
+                    <div class="word-bank">WORD BANK: rice cracker, net bag, ice cream, bread, waffle, candy, rice</div>
+                    <div id="products-a1"></div>
+                    <button onclick="checkProductsA1()" id="btn-a3" class="nav-btn" style="width:100%; border-radius:10px;">Submit Activity 3</button>
+                </div>
+
+                <div class="activity-box">
+                    <h3>Activity 4: How much is it?</h3>
+                    <div id="products-a2"></div>
+                    <button onclick="checkProductsA2()" id="btn-a4" class="nav-btn" style="width:100%; border-radius:10px;">Submit Activity 4</button>
+                </div>
+
+                <div id="finishArea" class="finish-container">
+                    <button onclick="resetActivities()" class="nav-btn" style="background:var(--accent); border-radius:15px; box-shadow: 0 4px #d35400;">ANSWER AGAIN 🔄</button>
+                    <button class="finish-btn" onclick="goToHome()">FINISH & GO TO HOME 🏠</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const placesList = [
+        { name: "park", img: "park.png" }, { name: "church", img: "church.png" },
+        { name: "school", img: "school.png" }, { name: "well", img: "well.png" },
+        { name: "rice mill", img: "rice_mill.png" }, { name: "family old house", img: "ruan_family.png" },
+        { name: "rice field", img: "rice_field.png" }, { name: "temple", img: "temple.png" },
+        { name: "old house", img: "old_house.png" }
+    ];
+
+    const productsList = [
+        { name: "bread", img: "bread.png", price: 50, word: "fifty" },
+        { name: "candy", img: "candy.png", price: 20, word: "twenty" },
+        { name: "waffle", img: "waffle.png", price: 50, word: "fifty" },
+        { name: "ice cream", img: "ice_cream.png", price: 30, word: "thirty" },
+        { name: "rice", img: "rice.png", price: 100, word: "one hundred" },
+        { name: "rice cracker", img: "rice_cracker.png", price: 30, word: "thirty" },
+        { name: "net bag", img: "net_bag.png", price: 100, word: "one hundred" }
+    ];
+
+    let currentScores = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 };
+
+    function speak(text) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(text)); }
+
+    function startApp() { 
+        document.getElementById('cover-page').style.display = 'none'; 
+        document.getElementById('main-wrapper').style.display = 'block';
+        showSection('map', document.querySelectorAll('.nav-btn')[0]); 
+    }
+
+    function goToHome() { location.reload(); }
+    
+    function showSection(id, btnElement) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active-tab'));
+        if(btnElement) btnElement.classList.add('active-tab');
+    }
+
+    function init() {
+        const pCont = document.getElementById('placesCarousel');
+        placesList.forEach(p => {
+            pCont.innerHTML += `<div class="card"><img src="${p.img}"><h3>${p.name}</h3><button class="nav-btn" style="width:100%; background:var(--accent); box-shadow:0 4px #d35400;" onclick="speak('${p.name}')">Listen 🔊</button></div>`;
+        });
+        const prCont = document.getElementById('productsCarousel');
+        productsList.forEach(pr => {
+            prCont.innerHTML += `<div class="card"><img src="${pr.img}"><h3>${pr.name}</h3><button class="nav-btn" style="width:100%; background:var(--accent); box-shadow:0 4px #d35400;" onclick="speak('${pr.name}')">Listen 🔊</button></div>`;
+        });
+        renderActivities();
+    }
+
+    function renderActivities() {
+        const a1Data = [
+            {img: "park.png", opts: ["park", "school", "temple"], ans: "a"},
+            {img: "church.png", opts: ["school", "rice mill", "church"], ans: "c"},
+            {img: "school.png", opts: ["school", "church", "rice field"], ans: "a"},
+            {img: "well.png", opts: ["family house", "temple", "well"], ans: "c"},
+            {img: "rice_mill.png", opts: ["rice mill", "field", "park"], ans: "a"},
+            {img: "ruan_family.png", opts: ["temple", "church", "family house"], ans: "c"},
+            {img: "rice_field.png", opts: ["rice mill", "temple", "rice field"], ans: "c"},
+            {img: "temple.png", opts: ["temple", "church", "park"], ans: "a"},
+            {img: "old_house.png", opts: ["old street", "old house", "church"], ans: "b"}
+        ];
+        document.getElementById('places-a1').innerHTML = a1Data.map((q, i) => `<div class="quiz-item" id="item-a1-${i}"><img src="${q.img}"><br>${i+1}. <input type="radio" name="pa1_${i}" value="a"> a. ${q.opts[0]} <input type="radio" name="pa1_${i}" value="b"> b. ${q.opts[1]} <input type="radio" name="pa1_${i}" value="c"> c. ${q.opts[2]}<p class="feedback" id="feed-a1-${i}">Correct: ${q.ans}</p></div>`).join('');
+        const a2Data = [{h: "p_rk", a: "a"}, {h: "s_hool", a: "c"}, {h: "temp_e", a: "l"}, {h: "ch_rch", a: "u"}, {h: "o_d ho_se", a: "lu"}, {h: "ric_ fi_ld", a: "ee"}, {h: "ri_e _ill", a: "cm"}, {h: "Famil__ Old Hous__", a: "ye"}, {h: "_ell", a: "w"}];
+        document.getElementById('places-a2').innerHTML = a2Data.map((q, i) => `<div class="quiz-item" id="item-a2-${i}">${i+1}. ${q.h} <input type="text" id="pa2_${i}" data-ans="${q.a}" style="width:80px"><p class="feedback" id="feed-a2-${i}">Correct: ${q.a}</p></div>`).join('');
+        document.getElementById('products-a1').innerHTML = productsList.map((pr, i) => `<div class="quiz-item" id="item-a3-${i}"><img src="${pr.img}"><br>Answer: <input type="text" id="pra1_${i}"><p class="feedback" id="feed-a3-${i}">Correct: ${pr.name}</p></div>`).join('');
+        document.getElementById('products-a2').innerHTML = productsList.map((pr, i) => `<div class="quiz-item" id="item-a4-${i}"><img src="${pr.img}"><br><b>NT$${pr.price}</b><br><select id="pra2_${i}"><option value="">--Choose--</option><option value="twenty">twenty</option><option value="thirty">thirty</option><option value="fifty">fifty</option><option value="one hundred">one hundred</option></select><p class="feedback" id="feed-a4-${i}">Correct: ${pr.word}</p></div>`).join('');
+    }
+
+    function loadStudentSession() {
+        if(document.getElementById('studentSelector').value) {
+            document.getElementById('activityArea').style.display = 'block';
+            document.getElementById('welcomeMsg').innerText = "Student #" + document.getElementById('studentSelector').value;
+        }
+    }
+
+    function checkPlacesA1() {
+        const ans = ["a", "c", "a", "c", "a", "c", "c", "a", "b"];
+        let s = 0; ans.forEach((a, i) => {
+            const sel = document.querySelector(`input[name="pa1_${i}"]:checked`);
+            document.getElementById(`feed-a1-${i}`).style.display = "block";
+            if(sel && sel.value === a) { s++; document.getElementById(`item-a1-${i}`).classList.add('correct-bg'); } 
+            else { document.getElementById(`item-a1-${i}`).classList.add('wrong-bg'); }
+        });
+        updateScore(s); document.getElementById('btn-a1').disabled = true;
+    }
+
+    function checkPlacesA2() {
+        let s = 0; for(let i=0; i<9; i++) {
+            const input = document.getElementById(`pa2_${i}`);
+            const val = input.value.toLowerCase().trim().replace(/\s/g, '');
+            const correct = input.getAttribute('data-ans');
+            document.getElementById(`feed-a2-${i}`).style.display = "block";
+            if(val === correct) { s++; document.getElementById(`item-a2-${i}`).classList.add('correct-bg'); }
+            else { document.getElementById(`item-a2-${i}`).classList.add('wrong-bg'); }
+        }
+        updateScore(s); document.getElementById('btn-a2').disabled = true;
+    }
+
+    function checkProductsA1() {
+        let s = 0; productsList.forEach((pr, i) => {
+            const val = document.getElementById(`pra1_${i}`).value.toLowerCase().trim();
+            document.getElementById(`feed-a3-${i}`).style.display = "block";
+            if(val === pr.name) { s++; document.getElementById(`item-a3-${i}`).classList.add('correct-bg'); }
+            else { document.getElementById(`item-a3-${i}`).classList.add('wrong-bg'); }
+        });
+        updateScore(s); document.getElementById('btn-a3').disabled = true;
+    }
+
+    function checkProductsA2() {
+        let s = 0; productsList.forEach((pr, i) => {
+            const val = document.getElementById(`pra2_${i}`).value;
+            document.getElementById(`feed-a4-${i}`).style.display = "block";
+            if(val === pr.word) { s++; document.getElementById(`item-a4-${i}`).classList.add('correct-bg'); }
+            else { document.getElementById(`item-a4-${i}`).classList.add('wrong-bg'); }
+        });
+        updateScore(s); document.getElementById('btn-a4').disabled = true;
+        document.getElementById('finishArea').style.display = "flex";
+    }
+
+    function updateScore(pts) {
+        const id = document.getElementById('studentSelector').value;
+        currentScores[id] += pts;
+        document.getElementById('studentScoreDisplay').innerText = "Total Score: " + currentScores[id];
+    }
+
+    function resetActivities() {
+        renderActivities();
+        ["btn-a1", "btn-a2", "btn-a3", "btn-a4"].forEach(b => document.getElementById(b).disabled = false);
+        document.getElementById('finishArea').style.display = "none";
+        document.getElementById('studentScoreDisplay').innerText = "Total Score: 0";
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
